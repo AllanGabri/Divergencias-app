@@ -625,6 +625,7 @@ async function carregarDivergencias() {
     empresa: $("filtroEmpresa").value.trim(),
     vendedor: $("filtroVendedor").value.trim(),
     status: $("filtroStatus").value,
+    codigo: $("filtroCodigo").value.trim(),
   };
 
   for (const [chave, valor] of Object.entries(filtros)) {
@@ -1036,6 +1037,7 @@ $("btnLimparFiltros").addEventListener("click", () => {
   $("filtroEmpresa").value = "";
   $("filtroVendedor").value = "";
   $("filtroStatus").value = "";
+  $("filtroCodigo").value = "";
   carregarDivergencias();
 });
 

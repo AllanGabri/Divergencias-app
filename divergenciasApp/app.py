@@ -32,7 +32,10 @@ BASE = Path(__file__).resolve().parent
 DATA = BASE / "data"
 DATA.mkdir(exist_ok=True)
 
-DB_PATH = DATA / "divergencias.db"
+# Por padrão, mantém o banco na pasta data da aplicação.
+# Para usar outro local (inclusive uma pasta de rede), defina DIVERGENCIAS_DB.
+DB_PATH = Path(os.environ.get("DIVERGENCIAS_DB", str(DATA / "divergencias.db")))
+DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 
 
 def inicializar_banco():
@@ -551,6 +554,8 @@ def api_listar_divergencias():
     empresa = request.args.get("empresa", "").strip()
     vendedor = request.args.get("vendedor", "").strip()
     status = request.args.get("status", "").strip().upper()
+    codigo_produto = request.args.get("codigo", "").strip().upper()
+    codigo_normalizado = re.sub(r"[^A-Z0-9]", "", codigo_produto)
 
     sql = "SELECT * FROM divergencias WHERE 1=1"
     parametros = []
@@ -589,6 +594,33 @@ def api_listar_divergencias():
                 item["dados"] = json.loads(item.pop("dados_json"))
             except (ValueError, TypeError):
                 item["dados"] = {}
+
+            # Filtro por código: procura nos itens salvos dentro de dados_json.
+            # Aceita tanto o código original quanto código incorreto/correto.
+            if codigo_normalizado:
+                itens = item.get("dados", {}).get("itens", [])
+                encontrou_codigo = False
+                if isinstance(itens, list):
+                    for produto in itens:
+                        if not isinstance(produto, dict):
+                            continue
+                        codigos = (
+                            produto.get("codigo"),
+                            produto.get("codigo_barras"),
+                            produto.get("cod_errado"),
+                            produto.get("cod_correto"),
+                        )
+                        for valor in codigos:
+                            normalizado = re.sub(
+                                r"[^A-Z0-9]", "", str(valor or "").upper()
+                            )
+                            if codigo_normalizado in normalizado:
+                                encontrou_codigo = True
+                                break
+                        if encontrou_codigo:
+                            break
+                if not encontrou_codigo:
+                    continue
 
             resultado.append(item)
 
